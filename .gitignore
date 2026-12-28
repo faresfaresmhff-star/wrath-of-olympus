@@ -3,5 +3,4 @@ debug.keystore
 *.class
 *.dex
 
-*.apk
 *.idsig
