@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0d0806" />
+  <title>غضب أوليمبوس | Wrath of Olympus</title>
+  <meta name="description" content="لعبة أكشن وقتال 2D مستوحاة من الأساطير الإغريقية وسقوط أوليمبوس مع سرد قصصي كامل بالعربية." />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <!-- Fullscreen 2D Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Portrait rotation hint for very narrow phones -->
+    <div id="rotate-hint" class="overlay-hidden" aria-hidden="true">
+      <div class="rotate-card">
+        <div class="rotate-icon">⟲</div>
+        <p>أدِر الهاتف بالوضع الأفقي لأفضل تجربة قتال</p>
+      </div>
+    </div>
+
+    <!-- TITLE SCREEN -->
+    <section id="title-screen" class="screen active">
+      <div class="title-bg-layer"></div>
+      <div class="title-vignette"></div>
+      <canvas id="title-embers"></canvas>
+      <div class="title-content">
+        <div class="title-emblem">Ω</div>
+        <h1 class="game-title">غضب أوليمبوس</h1>
+        <p class="game-subtitle">ملحمة سقوط الآلهة • الإصدار القتالي</p>
+        <div class="title-actions">
+          <button id="btn-play" class="btn-forged btn-primary">
+            <span class="btn-glow"></span>
+            <span id="btn-play-label">ابدأ الملحمة</span>
+          </button>
+          <button id="btn-chapters" class="btn-forged btn-secondary">الفصول</button>
+          <button id="btn-shrine" class="btn-forged btn-secondary">
+            <span>الترقيات</span>
+            <span id="title-orb-count" class="orb-badge">0</span>
+          </button>
+        </div>
+        <div class="title-footer">
+          <button id="btn-controls-info" class="btn-text-mini">أزرار التحكم</button>
+          <span class="sep">•</span>
+          <button id="btn-title-audio" class="btn-text-mini">الصوت: مفعل</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY CUTSCENE OVERLAY -->
+    <section id="story-screen" class="screen">
+      <div id="story-bg" class="story-bg"></div>
+      <div class="story-vignette"></div>
+      <div class="story-topbar">
+        <div id="story-chapter-tag" class="chapter-tag">الفصل الأول</div>
+        <button id="btn-story-skip" class="btn-ghost">تخطي ✕</button>
+      </div>
+      <div class="story-box">
+        <div class="story-header">
+          <div id="story-speaker-crest" class="speaker-crest">Ω</div>
+          <div id="story-speaker" class="story-speaker">الراوي</div>
+        </div>
+        <p id="story-text" class="story-text"></p>
+        <div class="story-bottom">
+          <div id="story-pips" class="story-pips"></div>
+          <button id="btn-story-next" class="btn-forged btn-primary btn-compact">متابعة ◄</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORLD CONSEQUENCE / TRANSITION BANNER -->
+    <div id="banner-overlay" class="banner-overlay hidden">
+      <div class="banner-inner">
+        <div id="banner-eyebrow" class="banner-eyebrow"></div>
+        <h2 id="banner-title" class="banner-title"></h2>
+        <p id="banner-sub" class="banner-sub"></p>
+      </div>
+    </div>
+
+    <!-- ACTIVE COMBAT HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Bar -->
+      <div class="hud-top">
+        <!-- Player Status (Right side in RTL) -->
+        <div class="hud-player">
+          <div class="hud-crest-wrap">
+            <div id="hud-rage-ring" class="rage-ring"></div>
+            <div class="hud-crest">Ω</div>
+          </div>
+          <div class="hud-bars">
+            <div class="bar-row">
+              <div class="bar-frame bar-hp">
+                <div id="hp-trail" class="bar-trail"></div>
+                <div id="hp-fill" class="bar-fill"></div>
+                <span id="hp-text" class="bar-text">100/100</span>
+              </div>
+            </div>
+            <div class="bar-row bar-sub-row">
+              <div class="bar-frame bar-magic">
+                <div id="magic-fill" class="bar-fill"></div>
+              </div>
+              <div class="bar-frame bar-rage">
+                <div id="rage-fill" class="bar-fill"></div>
+              </div>
+            </div>
+            <div class="hud-meta">
+              <span class="orb-counter"><i class="dot-red"></i><b id="hud-orbs">0</b></span>
+              <span id="hud-chapter-label" class="hud-chapter">الفصل ١</span>
+              <span id="hud-relics" class="hud-relics"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boss / Wave Center -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-title-row">
+            <span id="boss-name" class="boss-name">بوسيدون</span>
+            <span id="boss-subtitle" class="boss-sub">إله البحار</span>
+          </div>
+          <div class="boss-bar-frame">
+            <div id="boss-hp-trail" class="boss-bar-trail"></div>
+            <div id="boss-hp-fill" class="boss-bar-fill"></div>
+            <div id="boss-phase-mark" class="boss-phase-mark"></div>
+          </div>
+        </div>
+
+        <div id="wave-badge" class="wave-badge hidden">
+          <span id="wave-label">الموجة 1</span>
+          <span id="wave-count">باقي: 3</span>
+        </div>
+
+        <!-- Left side: Combo + Utility -->
+        <div class="hud-utility">
+          <div class="util-btns">
+            <button id="btn-hud-audio" class="icon-btn" title="الصوت" aria-label="الصوت">🔊</button>
+            <button id="btn-hud-pause" class="icon-btn" title="إيقاف مؤقت" aria-label="إيقاف">❚❚</button>
+          </div>
+          <div id="combo-widget" class="combo-widget hidden">
+            <div id="combo-rank" class="combo-rank">D</div>
+            <div class="combo-info">
+              <div id="combo-hits" class="combo-hits">0</div>
+              <div id="combo-label" class="combo-label">ضربة</div>
+              <div class="combo-decay"><div id="combo-decay-fill"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual QTE / Finisher Button -->
+      <button id="btn-finisher" class="finisher-prompt hidden" type="button">
+        <span class="finisher-omega">Ω</span>
+        <span id="finisher-label" class="finisher-label">إعدام!</span>
+      </button>
+
+      <!-- Final Boss Clash Bar -->
+      <div id="clash-hud" class="clash-hud hidden">
+        <div class="clash-title">اضغط بسرعة لتمزيق درع زيوس!</div>
+        <div class="clash-track"><div id="clash-fill" class="clash-fill"></div></div>
+        <button id="btn-clash-tap" class="btn-forged btn-primary clash-btn">⚡ اضرب ⚡</button>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls" dir="ltr">
+        <!-- Left/Right Directional Pad (bottom-left physically for left thumb) -->
+        <div id="move-pad" class="move-pad" dir="ltr">
+          <div id="pad-base" class="pad-base">
+            <button id="btn-left" class="pad-arrow pad-left" data-key="left" aria-label="يسار">◄</button>
+            <button id="btn-right" class="pad-arrow pad-right" data-key="right" aria-label="يمين">►</button>
+            <div id="pad-knob" class="pad-knob"></div>
+          </div>
+        </div>
+
+        <!-- Combat Action Buttons (bottom-right physically for right thumb) -->
+        <div class="action-cluster" dir="ltr">
+          <button id="act-rage" class="act-btn act-rage" data-key="rage" aria-label="غضب إسبرطة">
+            <span class="act-icon">Ω</span>
+            <span class="act-lbl">غضب</span>
+          </button>
+          <button id="act-parry" class="act-btn act-parry" data-key="parry" aria-label="صد">
+            <span class="act-icon">🛡</span>
+            <span class="act-lbl">صد</span>
+          </button>
+          <button id="act-dodge" class="act-btn act-dodge" data-key="dodge" aria-label="تفادي">
+            <span class="act-icon">»</span>
+            <span class="act-lbl">تفادي</span>
+          </button>
+          <button id="act-jump" class="act-btn act-jump" data-key="jump" aria-label="قفز">
+            <span class="act-icon">▲</span>
+            <span class="act-lbl">قفز</span>
+          </button>
+          <button id="act-heavy" class="act-btn act-heavy" data-key="heavy" aria-label="ثقيل">
+            <span class="act-icon">✦</span>
+            <span class="act-lbl">ثقيل</span>
+          </button>
+          <button id="act-light" class="act-btn act-light" data-key="light" aria-label="هجوم">
+            <span class="act-icon">⚔</span>
+            <span class="act-lbl">سريع</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Desktop Hint -->
+      <div class="desktop-hint">
+        الحركة: A/D أو الأسهم • قفز: W/Space • سريع: J • ثقيل: K • صد: L • تفادي: Shift • غضب: U • إعدام: F
+      </div>
+    </div>
+
+    <!-- MODAL: CHAPTER SELECT -->
+    <section id="chapters-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <h2>فصول سقوط أوليمبوس</h2>
+          <button id="btn-close-chapters" class="icon-btn">✕</button>
+        </div>
+        <div id="chapters-grid" class="chapters-grid"></div>
+      </div>
+    </section>
+
+    <!-- MODAL: UPGRADE SHRINE -->
+    <section id="shrine-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2>مذبح الترقيات</h2>
+            <p class="modal-sub">أنفق الأرواح القرمزية لتعزيز قوى المحارب</p>
+          </div>
+          <div class="shrine-orbs">
+            <i class="dot-red"></i><span id="shrine-orb-val">0</span>
+            <button id="btn-close-shrine" class="icon-btn">✕</button>
+          </div>
+        </div>
+        <div id="upgrades-list" class="upgrades-grid"></div>
+      </div>
+    </section>
+
+    <!-- MODAL: CONTROLS -->
+    <section id="controls-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>دليل القتال</h2>
+          <button id="btn-close-controls" class="icon-btn">✕</button>
+        </div>
+        <ul class="controls-list">
+          <li><b>سريع (J):</b> سلسلة 4 ضربات بنصال الفوضى المشتعلة.</li>
+          <li><b>ثقيل (K):</b> ضربة ساحقة تحطم الدروع وتقذف الأعداء.</li>
+          <li><b>صد (L):</b> ارفع الدرع الذهبي؛ توقيته قبل الضربة مباشرةً يصنع <em>صداً مثالياً</em> يربك العدو!</li>
+          <li><b>تفادي (Shift):</b> اندفاع سريع مع مناعة لحظية ضد الضربات.</li>
+          <li><b>قفز مزدوج (W / Space):</b> أجنحة إيكاروس ترفعك فوق الموجات.</li>
+          <li><b>غضب إسبرطة (U):</b> عند امتلاء المقياس، فعّل الغضب والآثار الإلهية (أرواح هاديس / وهج هيليوس).</li>
+          <li><b>إعدام (Ω / F):</b> اضغط حين يظهر الرمز فوق الأعداء المنهكين أو الزعيم!</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- MODAL: PAUSE -->
+    <section id="pause-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <h2 class="center-title">توقف القتال</h2>
+        <div class="stack-btns">
+          <button id="btn-resume" class="btn-forged btn-primary">متابعة المعركة</button>
+          <button id="btn-restart-ch" class="btn-forged btn-secondary">إعادة الفصل</button>
+          <button id="btn-pause-shrine" class="btn-forged btn-secondary">مذبح الترقيات</button>
+          <button id="btn-pause-chapters" class="btn-forged btn-secondary">اختيار فصل</button>
+          <button id="btn-pause-home" class="btn-forged btn-ghost-full">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: CHAPTER COMPLETE -->
+    <section id="victory-modal" class="modal hidden">
+      <div class="modal-card modal-compact victory-card">
+        <div class="victory-omega">Ω</div>
+        <h2 id="victory-title">سقط الإله!</h2>
+        <p id="victory-consequence" class="victory-consequence"></p>
+        <div id="victory-relic" class="relic-unlock hidden"></div>
+        <div class="stats-row">
+          <div class="stat-pill"><small>أعلى كومبو</small><b id="vic-combo">0</b></div>
+          <div class="stat-pill"><small>الأرواح المكتسبة</small><b id="vic-orbs">0</b></div>
+          <div class="stat-pill"><small>الزمن</small><b id="vic-time">0:00</b></div>
+        </div>
+        <div class="stack-btns">
+          <button id="btn-next-chapter" class="btn-forged btn-primary">الفصل التالي ◄</button>
+          <button id="btn-vic-shrine" class="btn-forged btn-secondary">ترقية الأسلحة</button>
+          <button id="btn-vic-home" class="btn-forged btn-ghost-full">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: DEFEAT -->
+    <section id="defeat-modal" class="modal hidden">
+      <div class="modal-card modal-compact defeat-card">
+        <h2 class="defeat-title">سقطت في المعركة</h2>
+        <p class="defeat-sub">لن يتوقف غضب إسبرطة عند هذا الحد...</p>
+        <div class="stack-btns">
+          <button id="btn-retry" class="btn-forged btn-primary">نهوض وإعادة القتال</button>
+          <button id="btn-def-shrine" class="btn-forged btn-secondary">ترقية القوى</button>
+          <button id="btn-def-home" class="btn-forged btn-ghost-full">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EPILOGUE SCREEN -->
+    <section id="epilogue-screen" class="screen">
+      <div class="epilogue-bg"></div>
+      <div class="epilogue-vignette"></div>
+      <div class="epilogue-content">
+        <div class="title-emblem hope-emblem">Ω</div>
+        <h2 class="epilogue-title">سقط أوليمبوس... وبقي الأمل</h2>
+        <p class="epilogue-text">
+          بعد أن سقط بوسيدون وغرق البحر، وانطفأت شمس هيليوس، وخمدت عاصفة زيوس،
+          انكسر حكم الآلهة إلى الأبد. وبين الرماد، أشرق فجرٌ جديد يعيد الأمل إلى البشر.
+        </p>
+        <div class="stats-row epilogue-stats">
+          <div class="stat-pill"><small>أعلى كومبو</small><b id="epi-combo">0</b></div>
+          <div class="stat-pill"><small>إجمالي الأرواح</small><b id="epi-orbs">0</b></div>
+          <div class="stat-pill"><small>الآلهة المهزومون</small><b>6 / 6</b></div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-epi-chapters" class="btn-forged btn-primary">لعب فصل مجدداً</button>
+          <button id="btn-epi-home" class="btn-forged btn-secondary">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="story.js"></script>
+  <script src="renderer.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
