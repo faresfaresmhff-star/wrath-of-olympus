@@ -3,8 +3,8 @@
 لعبة أكشن وقتال **2D** للموبايل مستوحاة من الأساطير الإغريقية وسقوط أوليمبوس، مع **سرد قصصي كامل بالعربية** و6 فصول وزعماء، جاهزة للعب أوفلاين كملف `.apk`.
 
 ## 📱 تحميل مباشر (Android APK)
-يمكنك تحميل أحدث نسخة مباشرة من صفحة **Releases**:
-- **[تحميل WrathOfOlympus.apk (v1.0.0)](https://github.com/faresfaresmhff-star/wrath-of-olympus/releases/download/v1.0.0/WrathOfOlympus.apk)** (`1.6 MB`)
+اضغط مباشرة للتحميل على هاتفك الأندرويد:
+- **[تحميل WrathOfOlympus.apk (v1.0.0)](https://github.com/faresfaresmhff-star/wrath-of-olympus/raw/main/WrathOfOlympus.apk)** (`1.6 MB`)
 - Android 7.0+ (`minSdk 24` → `targetSdk 35`)
 - بدون إنترنت، بدون إعلانات، بدون صلاحيات خطرة.
 
